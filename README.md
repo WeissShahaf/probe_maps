@@ -11,11 +11,6 @@ contact_ids	x	y	z	contact_shapes	width	height	shank_ids	side
 
 ## probe_contours.xlsx contains a sheet per probe, each site is noted as a row, with the following columns:
 x	y
--37	425
--37	295
--14	15
-0	-22
-14	34
-33	295
-33	425
+
+<img width="129" height="161" alt="image" src="https://github.com/user-attachments/assets/d2791081-572d-4f2a-8388-34b260f8f04a" />
 
