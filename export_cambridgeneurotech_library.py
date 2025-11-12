@@ -26,7 +26,20 @@ def export_all_cn():
         #print(probe.to_dataframe())
         try:
             contacts = probe.to_dataframe()
-            contacts =contacts.set_index('contact_ids')
+            contacts = contacts.set_index('contact_ids')
+
+            # Add 'z' column after 'y' if it doesn't exist
+            if 'z' not in contacts.columns:
+                # Get column position of 'y'
+                cols = contacts.columns.tolist()
+                y_pos = cols.index('y') if 'y' in cols else len(cols) - 1
+                # Insert 'z' column with default value 0.0
+                contacts.insert(y_pos + 1, 'z', 0.0)
+
+            # Add 'side' column at the end
+            if 'side' not in contacts.columns:
+                contacts['side'] = ''
+
             contacts.to_excel(excel_writer=contact_xlsx_file, sheet_name=probe_name)
             polygon_contour = pd.DataFrame(probe.probe_planar_contour, columns=['x', 'y'])
             polygon_contour.to_excel(excel_writer=contour_xlsx_file, sheet_name=probe_name, index=False)
