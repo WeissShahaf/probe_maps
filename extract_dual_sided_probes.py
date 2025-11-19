@@ -225,9 +225,11 @@ class ProbeDataExtractor:
             if isinstance(contact_ids_raw, list):
                 # If contact IDs are provided in JSON, add offset for subsequent probes
                 if probe_idx > 0:
-                    contact_ids = [cid + contact_id_offset for cid in contact_ids_raw]
+                    # Convert to int if they are strings, then add offset
+                    contact_ids = [int(cid) + contact_id_offset for cid in contact_ids_raw]
                 else:
-                    contact_ids = contact_ids_raw
+                    # Convert to int if they are strings
+                    contact_ids = [int(cid) if isinstance(cid, str) else cid for cid in contact_ids_raw]
             else:
                 # Generate contact IDs with offset for dual-sided probes
                 contact_ids = list(range(contact_id_offset, contact_id_offset + len(contact_positions)))
