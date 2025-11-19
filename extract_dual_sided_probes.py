@@ -303,7 +303,7 @@ class ProbeDataExtractor:
                         # For 3D contours, take x and z coordinates
                         # (y is the depth/side coordinate which stays constant for planar contours)
                         contours = [[p[0], p[2]] for p in contour_data]
-                        contour_columns = ["x", "z"]  # We're extracting x and z for 3D
+                        contour_columns = ["x", "y"]  # Column names in output (extracting x and z from 3D)
                     else:
                         contours = contour_data
 
