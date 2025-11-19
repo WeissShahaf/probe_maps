@@ -62,28 +62,38 @@ class ProbeDataExtractor:
         self.database_path = database_path
         self.output_dir = output_dir
 
-        # Load shank thickness database
-        self.shank_database = self._load_database()
-        logger.info(f"Loaded database with {len(self.shank_database)} entries")
+        # Load shank thickness and length database
+        self.shank_database, self.length_database = self._load_database()
+        logger.info(f"Loaded database with {len(self.shank_database)} thickness entries")
+        logger.info(f"Loaded database with {len(self.length_database)} length entries")
 
-    def _load_database(self) -> Dict[str, float]:
-        """Load shank thickness from CSV database."""
+    def _load_database(self) -> Tuple[Dict[str, float], Dict[str, float]]:
+        """Load shank thickness and length from CSV database."""
         df = pd.read_csv(self.database_path)
 
-        # Create lookup dictionary for shank thickness
+        # Create lookup dictionaries for shank thickness and length
         thickness_dict = {}
+        length_dict = {}
+
         for _, row in df.iterrows():
             part_name = row["part"]
             thickness = row["shank_thickness_um"]
+            # Note: typo in column name "lenght" instead of "length"
+            length = row["shank_lenght_mm"] if pd.notna(row["shank_lenght_mm"]) else None
 
             # Store various name formats for matching
             thickness_dict[part_name] = thickness
+            if length is not None:
+                length_dict[part_name] = length
+
             # Also store without 'double' suffix for matching
             if "double" in part_name.lower():
                 base_name = part_name.replace("double", "").strip()
                 thickness_dict[base_name] = thickness
+                if length is not None:
+                    length_dict[base_name] = length
 
-        return thickness_dict
+        return thickness_dict, length_dict
 
     def _get_probe_type_from_folder(self, folder_name: str) -> str:
         """
@@ -111,15 +121,36 @@ class ProbeDataExtractor:
         # Extract probe type and try to match
         probe_type = self._get_probe_type_from_folder(probe_name)
 
-        # Try with 'double' suffix for dual-sided probes
-        if "D-" in probe_name or "-D" in probe_name:
+        # For 325D dual-sided probes, try with 'double' suffix
+        if "325D" in probe_name:
             double_name = f"{probe_type}double"
             if double_name in self.shank_database:
                 return self.shank_database[double_name]
 
-        # Try without suffix
+        # Try without suffix for regular probes
         if probe_type in self.shank_database:
             return self.shank_database[probe_type]
+
+        return None
+
+    def _get_shank_length(self, probe_name: str) -> Optional[float]:
+        """Get shank length for a probe from database."""
+        # Try exact match first
+        if probe_name in self.length_database:
+            return self.length_database[probe_name]
+
+        # Extract probe type and try to match
+        probe_type = self._get_probe_type_from_folder(probe_name)
+
+        # For 325D dual-sided probes, try with 'double' suffix
+        if "325D" in probe_name:
+            double_name = f"{probe_type}double"
+            if double_name in self.length_database:
+                return self.length_database[double_name]
+
+        # Try without suffix for regular probes
+        if probe_type in self.length_database:
+            return self.length_database[probe_type]
 
         return None
 
@@ -127,36 +158,33 @@ class ProbeDataExtractor:
         """
         Check if probe is dual-sided.
 
-        Primary detection method:
+        Dual-sided probes are ONLY those with "325D" in the connector name.
+        These probes have:
         - Multiple probe objects in JSON (2 objects = front and back)
+        - "325D" in the folder name (e.g., ASSY-325D-E-1)
 
-        Secondary methods (if primary not conclusive):
-        - Naming pattern with D in connector (e.g., 325D)
-        - Database lookup for "double" suffix
+        Note: The database entries for "double" probes (E-1double, H7double, etc.)
+        are specific to the 325D series only.
         """
-        # Primary method: Multiple probe objects = dual-sided
-        if json_data and "probes" in json_data:
-            if len(json_data["probes"]) > 1:
-                # Multiple probe objects definitely means dual-sided
-                return True
-
-        # Secondary method: Check naming patterns
-        # Look for D in connector type (e.g., 325D, 156D)
-        if re.search(r"\d+D-", folder_name):
+        # Only 325D series probes are dual-sided
+        # Check for "325D" in the connector name
+        if "325D" in folder_name:
+            # Verify with JSON structure if available
+            if json_data and "probes" in json_data:
+                if len(json_data["probes"]) > 1:
+                    return True
+            # Even without JSON data, 325D probes are dual-sided
             return True
 
-        # Tertiary method: Check database for "double" entries
-        probe_type = self._get_probe_type_from_folder(folder_name)
-        double_name = f"{probe_type}double"
-        if double_name in self.shank_database:
-            return True
-
-        # Note: ndim=3 alone doesn't mean dual-sided
-        # Many probes have 3D coordinates but are single-sided
         return False
 
     def _parse_json_probe(self, json_path: Path) -> Tuple[List[Dict], List[List], Dict]:
-        """Parse probe JSON file and return contacts, contours, and metadata."""
+        """Parse probe JSON file and return contacts, contours, and metadata.
+
+        Note: Dual-sided probes are stored as ProbeGroup objects in probeinterface,
+        containing multiple Probe objects (one for each side). The JSON structure
+        reflects this with multiple entries in the 'probes' array.
+        """
         with open(json_path, "r") as f:
             data = json.load(f)
 
@@ -167,9 +195,12 @@ class ProbeDataExtractor:
         # Pass JSON data for better dual-sided detection
         is_dual = self._is_dual_sided(probe_name, data)
         thickness = self._get_shank_thickness(probe_name)
+        length = self._get_shank_length(probe_name)
 
         if is_dual and thickness is None:
             logger.warning(f"No shank thickness found for dual-sided probe: {probe_name}")
+        if length is None:
+            logger.debug(f"No shank length found for probe: {probe_name}")
 
         # Process all probe objects in JSON
         all_contacts = []
@@ -225,19 +256,20 @@ class ProbeDataExtractor:
             for i, pos in enumerate(contact_positions):
                 x = pos[0]
 
-                # For dual-sided probes: y represents the side (depth), z is the vertical position
-                # For single-sided probes: y is vertical, z is depth (usually 0)
+                # For dual-sided probes: y is the vertical position, z represents the side (depth)
+                # For single-sided probes: y is vertical, z is shank thickness (negative)
                 if is_dual and thickness is not None:
                     # For dual-sided probes with known thickness
-                    # Keep the original z coordinate (vertical position)
-                    z = pos[2] if len(pos) > 2 else 0.0
-                    # Use y to indicate the side (front/back)
+                    # Keep the original y coordinate (vertical position)
+                    y = pos[2] if len(pos) > 2 else 0.0
+                    # Use z to indicate the side (front=negative, back=positive)
                     half_thickness = thickness / 2.0
-                    y = half_thickness if side == "front" else -half_thickness
+                    z = -half_thickness if side == "front" else half_thickness
                 else:
-                    # For single-sided probes, use original coordinates
+                    # For single-sided probes, y is vertical position, z is shank thickness (negative)
                     y = pos[1] if len(pos) > 1 else 0.0
-                    z = pos[2] if len(pos) > 2 else 0.0
+                    # Use negative shank thickness as z value for single-sided probes
+                    z = -thickness if thickness is not None else 0.0
 
                 contact = {
                     "contact_ids": str(contact_ids[i]) if i < len(contact_ids)
@@ -277,6 +309,7 @@ class ProbeDataExtractor:
             "name": probe_name,
             "is_dual_sided": is_dual,
             "shank_thickness": thickness,
+            "shank_length_mm": length,
             "num_probes": len(probes_list),
             "total_contacts": len(all_contacts),
             "contour_columns": contour_columns  # Store column names for contours
@@ -307,6 +340,11 @@ class ProbeDataExtractor:
                 # Use appropriate column names based on what was extracted
                 if contours:
                     contours_df = pd.DataFrame(contours, columns=metadata["contour_columns"])
+                    # Add shank_length_mm as a column
+                    if metadata["shank_length_mm"] is not None:
+                        contours_df["shank_length_mm"] = metadata["shank_length_mm"]
+                    else:
+                        contours_df["shank_length_mm"] = None
                 else:
                     contours_df = pd.DataFrame(contours, columns=[])
 
