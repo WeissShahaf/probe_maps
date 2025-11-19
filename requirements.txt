@@ -1,0 +1,11 @@
+# Core dependencies
+probeinterface>=0.2.26
+pandas>=2.0.0
+openpyxl>=3.0.0
+
+# Development dependencies (install with: pip install -r requirements-dev.txt)
+# pytest>=7.0.0
+# pytest-cov>=4.0.0
+# ruff>=0.5.0
+# mypy>=1.0.0
+# ipdb>=0.13.0

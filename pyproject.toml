@@ -1,0 +1,36 @@
+[project]
+name = "probe-maps"
+version = "0.1.0"
+description = "Tool for extracting and processing Cambridge NeuroTech probe data from probeinterface JSON files"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "probeinterface>=0.2.26",
+    "pandas>=2.0.0",
+    "openpyxl>=3.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0.0",
+    "pytest-cov>=4.0.0",
+    "ruff>=0.5.0",
+    "mypy>=1.0.0",
+    "ipdb>=0.13.0",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+skip-magic-trailing-comma = false
+line-ending = "auto"
+
+[tool.mypy]
+python_version = "3.12"
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = true
