@@ -4,10 +4,49 @@ import probeinterface
 import pandas as pd
 
 
+
+import argparse
+import json
+import logging
+import re
+import socket
+from pathlib import Path
+from typing import Dict, List, Optional, Tuple
+
+import pandas as pd
+
+# Configure logging
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s - %(levelname)s - %(message)s"
+)
+logger = logging.getLogger(__name__)
+
+
+def get_base_path() -> Path:
+    """
+    Get the correct base path based on computer name.
+
+    Returns:
+        Path to the probeinterface/probe_maps directory
+    """
+    computer_name = socket.gethostname()
+
+    if computer_name == "M-01699":
+        base_path = Path(r"G:\My Drive\probeinterface\probe_maps")
+    elif computer_name == "D-01643":
+        base_path = Path(r"H:\Gdrive\rentAspike\My Drive\probeinterface\probe_maps")
+    else:
+        # Default to current directory if unknown computer
+        logger.warning(f"Unknown computer: {computer_name}. Using current directory.")
+        base_path = Path.cwd()
+
+    logger.info(f"Computer: {computer_name}, Base path: {base_path}")
+    return base_path
 #H:\probeinterface\export_cambridgeneurotech_library.py
 def export_all_cn():
 
-    library_folder = Path(r'H:\probeinterface\library')
+    library_folder = Path(get_base_path() / 'probe_library')
 
     manufacturer = 'cambridgeneurotech'
  #   probe_names = probeinterface.list_all_probes()[manufacturer]
@@ -16,8 +55,8 @@ def export_all_cn():
     probe_names = [e.stem for e in (library_folder / manufacturer).glob('**/*.json')]
     print(probe_names)
 
-    contact_xlsx_file = pd.ExcelWriter(Path(r'H:\probeinterface\probe_contacts.xlsx'))
-    contour_xlsx_file = pd.ExcelWriter(Path(r'H:\probeinterface\probe_contours.xlsx'))
+    contact_xlsx_file = pd.ExcelWriter(Path(get_base_path() / 'probe_contacts.xlsx'))
+    contour_xlsx_file = pd.ExcelWriter(Path(get_base_path() / 'probe_contours.xlsx'))
 
     for probe_name in probe_names:
         
