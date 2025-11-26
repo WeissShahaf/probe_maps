@@ -1,0 +1,34 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(cmd /c \"dir D:\\GitHub\\NewGit\\Project_hierarchy_stem\\logs\\changes_log20251103.md\")",
+      "Bash(cmd /c \"dir D:\\GitHub\\NewGit\\Project_hierarchy_stem\\Analysis\\shahaf_PSTHs\\create_behavior_videos*.py /b\")",
+      "Bash(python:*)",
+      "Bash(uv:*)",
+      "Bash(cmd /c \"cd /d D:\\GitHub\\NewGit\\Project_hierarchy_stem & python preprocessing\\check_probe_histology.py\")",
+      "Bash(conda:*)",
+      "Bash(python3.11:*)",
+      "Bash(cmd /c:*)",
+      "Bash(py -3.11 -m pip install -r requirements.txt)",
+      "Bash(timeout 5 sleep 5)",
+      "Bash(py:*)",
+      "mcp__sequential-thinking__sequentialthinking",
+      "Bash(where:*)",
+      "mcp__mermaid__mermaid_preview",
+      "WebSearch",
+      "WebFetch(domain:spikeinterface.readthedocs.io)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(cd:*)",
+      "Bash(tree:*)",
+      "Bash(dir /b:*)",
+      "Bash(C:Python313python.exe --version)",
+      "Bash(CLAUDE.md)",
+      "Bash(pip install:*)",
+      "Bash(nul)"
+    ],
+    "deny": [],
+    "ask": []
+  },
+  "outputStyle": "default"
+}
