@@ -39,6 +39,7 @@ py -3.11 -m pip install -r requirements.txt
 
 # Or using UV (if configured)
 uv sync
+uv run python .\export_cambridgeneurotech_library.py
 ```
 
 ## Usage
