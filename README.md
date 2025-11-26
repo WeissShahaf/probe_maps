@@ -14,7 +14,7 @@ x	y
 
 <img width="129" height="161" alt="image" src="https://github.com/user-attachments/assets/d2791081-572d-4f2a-8388-34b260f8f04a" />
 
-# Usage:
+
 # Probe Data Extraction Script Usage
 
 ## Overview
